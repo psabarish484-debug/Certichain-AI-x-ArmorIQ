@@ -10,3 +10,6 @@
 next-env.d.ts
 /data/
 /contracts/deployment.*.json
+
+.vercel
+.env*
