@@ -183,6 +183,55 @@ export async function mintCredentialOnChain(params: {
   const method = buildMintMethod();
   const boxName = credentialBoxName(params.certHashHex);
 
+  // Idempotency: the registry rejects duplicate mints for the same credential
+  // hash (the box already exists). Return the existing ASA receipt instead.
+  try {
+    const existingBox = await withTimeout(
+      algod.getApplicationBoxByName(algo.appId, boxName).do(),
+      15_000,
+      "Checking registry box"
+    );
+    const existingValue = decodeBoxValue(
+      (existingBox as unknown as { value?: unknown }).value
+    );
+    const existingAssetId =
+      existingValue && existingValue.length >= 8
+        ? Number(existingValue.readBigUInt64BE(0))
+        : null;
+    if (existingAssetId) {
+      const asset = await withTimeout(
+        algod.getAssetByID(existingAssetId).do(),
+        15_000,
+        "Fetching existing ASA"
+      );
+      const assetParams =
+        (asset as unknown as { params?: Record<string, unknown> }).params ?? {};
+      return {
+        mode: algo.network === "mainnet" ? "LIVE_MAINNET" : "LIVE_TESTNET",
+        network: algo.network,
+        appId: algo.appId,
+        appAddress: algo.appAddress,
+        txId: `EXISTING-${existingAssetId}`,
+        assetId: existingAssetId,
+        explorerUrl: `${algo.explorerBase}/asset/${existingAssetId}`,
+        confirmedRound: null,
+        verified:
+          Boolean(algo.appAddress) &&
+          String(assetParams.creator ?? "") === algo.appAddress,
+        verification: {
+          alreadyMinted: true,
+          assetId: existingAssetId,
+          creator: assetParams.creator ?? null,
+          note: "Credential hash already has a receipt in registry box storage. No new transaction was submitted.",
+        },
+        note: "This credential was already minted on-chain; returning the existing ASA receipt.",
+        createdAt: new Date().toISOString(),
+      };
+    }
+  } catch {
+    // Box not found (or a transient algod error): continue with a fresh mint.
+  }
+
   let suggestedParams;
   try {
     suggestedParams = await withTimeout(
@@ -254,6 +303,12 @@ export async function mintCredentialOnChain(params: {
       throw new AlgorandMintError(
         `The registry app or box is unavailable. Did you deploy the contract and set ALGORAND_APP_ID? Details: ${message}`,
         "BOX_OR_APP_MISSING"
+      );
+    }
+    if (/assert failed/i.test(message)) {
+      throw new AlgorandMintError(
+        `The registry contract rejected this mint (assert failed). This usually means the credential hash was already minted, or the signer is not the registrar admin. Details: ${message}`,
+        "ALREADY_MINTED"
       );
     }
     throw new AlgorandMintError(message, "TRANSACTION_FAILED");
