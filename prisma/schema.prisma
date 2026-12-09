@@ -1,0 +1,82 @@
+// Prisma schema for Neon PostgreSQL.
+// Run: npx prisma generate && npx prisma migrate deploy
+//
+// datasource uses DATABASE_URL. For Neon, use the *pooled* connection string
+// for the app and the direct connection string for migrations if you set
+// DIRECT_URL below.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model HoldRequest {
+  id String @id @default(cuid())
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  status String @default("PENDING")
+
+  tool           String
+  mcp            String @default("certichain-mcp")
+  args           Json
+  reason         String
+  prompt         String
+  certificateId  String
+  studentName    String
+  did            String
+  degree         String
+  credentialHash String
+  documentHash   String?
+  planHash       String
+  mode           String
+  plannerMode    String @default("DETERMINISTIC")
+  plannerProvider String?
+  plannerModel   String?
+  riskFlags      Json
+  requestedBy    String
+
+  decidedBy    String?
+  decidedAt    DateTime?
+  decisionNote String?
+
+  mint      Json?
+  mintError String?
+  attempts  Int    @default(0)
+
+  auditEvents AuditEvent[]
+
+  @@index([status, createdAt])
+  @@index([credentialHash])
+  @@map("hold_requests")
+}
+
+model AuditEvent {
+  id String @id @default(cuid())
+
+  holdId String
+  hold   HoldRequest @relation(fields: [holdId], references: [id], onDelete: Cascade)
+
+  sequence Int
+  type     String
+  actor    String
+  payload  Json
+
+  prevHash      String?
+  hash          String
+  signature     String
+  signatureMode String
+  signer        String
+
+  createdAt DateTime @default(now())
+
+  @@unique([holdId, sequence])
+  @@index([holdId, createdAt])
+  @@index([type])
+  @@map("audit_events")
+}

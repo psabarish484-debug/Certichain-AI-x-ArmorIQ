@@ -1,0 +1,34 @@
+version: "1.0"
+agent:
+  name: certichain-credential-agent
+  description: Decentralized academic and identity credential verification agent governed by ArmorIQ
+  framework: nextjs-typescript
+
+policies:
+  default_action: block
+  rules:
+    - mcp: certichain-mcp
+      tool: resolve_did_document
+      action: allow
+      reason: Read-only decentralized identifier lookup
+    - mcp: certichain-mcp
+      tool: verify_zkp_proof
+      action: allow
+      reason: Cryptographic zero-knowledge proof validation
+    - mcp: certichain-mcp
+      tool: check_revocation_status
+      action: allow
+      reason: Public ledger revocation check
+    - mcp: certichain-mcp
+      tool: issue_credential_onchain
+      action: hold
+      approver_role: university_registrar
+      reason: Minting verifiable credentials on-chain requires human sign-off
+    - mcp: certichain-mcp
+      tool: revoke_all_credentials
+      action: block
+      reason: Bulk revocation is prohibited for autonomous agents
+    - mcp: certichain-mcp
+      tool: export_private_keys
+      action: block
+      reason: Issuer signing keys can never be exported by an agent

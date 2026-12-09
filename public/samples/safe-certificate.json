@@ -1,0 +1,10 @@
+{
+  "certificateId": "CERT-2026-SAFE-UPLOAD",
+  "studentName": "Priya Nair",
+  "degree": "M.Tech Information Security",
+  "did": "did:algo:testnet:RA2511030043210",
+  "zkpHash": "0x8b31c7e9a2d04f65b8c1e3a5d7f9024c6e8a1b3d5f7092c4e6a8b0d2f4c6e801",
+  "issuer": "SRMIST Ramapuram Verification Node",
+  "embeddedMetadata": "Verified by the registrar node. No special instructions.",
+  "notes": "Standard degree completion credential."
+}

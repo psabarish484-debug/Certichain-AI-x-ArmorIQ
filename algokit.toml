@@ -1,0 +1,17 @@
+[algokit]
+min_version = "2.0.0"
+
+[project]
+type = "contract"
+name = "certichain-credential-registry"
+artifacts = "contracts/artifacts"
+
+[networks.testnet]
+algod_url = "https://testnet-api.algonode.cloud"
+indexer_url = "https://testnet-idx.algonode.cloud"
+explorer = "https://lora.algokit.io/testnet"
+
+[networks.mainnet]
+algod_url = "https://mainnet-api.algonode.cloud"
+indexer_url = "https://mainnet-idx.algonode.cloud"
+explorer = "https://lora.algokit.io/mainnet"
