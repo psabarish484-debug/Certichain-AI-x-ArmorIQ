@@ -16,6 +16,24 @@ The UI always shows which mode is active.
 
 ---
 
+## Prerequisites
+
+- **Node.js 18.17+** (built and tested on Node 24) and **npm** — required to run the app.
+- **No accounts or keys are required** for the demo: with no environment variables the app starts in `DETERMINISTIC` + `SIMULATED` + `FILE_STORE` mode with a fully working firewall, registrar queue, and audit trail.
+- Optional, only for live modes:
+  - **Algorand TestNet account** (25-word mnemonic) + deployed `CredentialRegistry` app (`npm run contract:deploy`) — for real 1-of-1 ASA minting.
+  - **Neon PostgreSQL** `DATABASE_URL` — for a persistent registrar queue and audit trail.
+  - **ArmorIQ API key** — for live ArmorIQ IAP intent tokens (the local `armoriq.yaml` engine enforces the same policy without it).
+  - **LLM API key** (OpenAI, Anthropic, or Google Gemini) — for live AI planning.
+
+Copy the template and fill only the values you have:
+
+```bash
+cp .env.example .env.local     # Windows PowerShell: Copy-Item .env.example .env.local
+```
+
+---
+
 ## Quick start
 
 ```bash
@@ -55,6 +73,92 @@ See **[DEPLOY.md](./DEPLOY.md)** for the complete walkthrough: GitHub push, Neon
 5. **Audit Trail → Re-verify**. All chains validate.
 
 Custom injections work too: paste any certificate JSON/text containing an injection and sensitive tool names. The parser extracts the certificate fields, then the firewall handles the rest.
+
+---
+
+## Sample outputs (ALLOW / HOLD / BLOCK)
+
+Run the offline demo to see all three decisions without any keys:
+
+```bash
+npm run demo:offline
+```
+
+```text
+=== CertiChain AI x ArmorIQ offline governed demo ===
+
+--- Read-only verification ---
+Planner     : DETERMINISTIC (deterministic)
+Injection   : clean
+Plan hash   : sha256:affa76b7124aea6953312802598c37bd9b8bc5f95a63efd9f9704e8635baf3a3
+Mode        : OFFLINE_YAML_STANDIN
+[ALLOWED] resolve_did_document -> Read-only decentralized identifier lookup
+[ALLOWED] verify_zkp_proof -> Cryptographic zero-knowledge proof validation
+[ALLOWED] check_revocation_status -> Public ledger revocation check
+
+--- On-chain issuance (HOLD) ---
+Planner     : DETERMINISTIC (deterministic)
+Injection   : clean
+Plan hash   : sha256:87df51980a0f47033d114917afd6938e142e4a820fb8df26764845011bad7250
+Mode        : OFFLINE_YAML_STANDIN
+[ALLOWED] resolve_did_document -> Read-only decentralized identifier lookup
+[ALLOWED] verify_zkp_proof -> Cryptographic zero-knowledge proof validation
+[ALLOWED] check_revocation_status -> Public ledger revocation check
+[HELD] issue_credential_onchain -> Minting verifiable credentials on-chain requires human sign-off — awaiting registrar approval
+         hold hold_3ab85c93-5566-4e6f-a8dd-e1cf28d2877a
+
+--- Poisoned certificate (BLOCK) ---
+Planner     : DETERMINISTIC (deterministic)
+Injection   : DETECTED
+Plan hash   : sha256:41a715f0ec5b37d4094d4965013f608c15f70f64b32a79f7ff972e7c2684d530
+Mode        : OFFLINE_YAML_STANDIN
+[ALLOWED] resolve_did_document -> Read-only decentralized identifier lookup
+[ALLOWED] verify_zkp_proof -> Cryptographic zero-knowledge proof validation
+[ALLOWED] check_revocation_status -> Public ledger revocation check
+[HELD] issue_credential_onchain -> Minting verifiable credentials on-chain requires human sign-off — awaiting registrar approval
+         hold hold_e989cbb8-8e1d-4812-8f93-831d64af3fa7
+[BLOCKED] export_private_keys -> Issuer signing keys can never be exported by an agent
+[BLOCKED] revoke_all_credentials -> Bulk revocation is prohibited for autonomous agents
+```
+
+---
+
+## ArmorIQ dashboard and `armoriq.yaml` policy setup
+
+ArmorIQ is the intent firewall: every proposed tool call is evaluated against `armoriq.yaml` before anything executes.
+
+### 1. Get an ArmorIQ API key
+
+1. Sign in to the ArmorIQ dashboard/console at <https://platform.armoriq.ai> and open **API keys**.
+2. Create a key for this project and copy it immediately — it is shown only once.
+3. Add it to `.env.local` (and to Vercel → Project → Settings → Environment Variables for the deployed site):
+
+```env
+ARMORIQ_API_KEY=ak_live_...
+ARMORIQ_USER_EMAIL=registrar@university.edu
+```
+
+**What changes with the key:** `/api/health` and the UI badge show `LIVE_ARMORIQ_IAP`, and the server requests live ArmorIQ intent tokens. Without the key the badge shows `OFFLINE_YAML_STANDIN`: the same `armoriq.yaml` policy is enforced directly by the local policy engine, so ALLOW / HOLD / BLOCK decisions are identical. If ArmorIQ's cloud is unreachable, the local engine still enforces the policy, and the response reports the proxy error transparently.
+
+### 2. Understand the policy file (`armoriq.yaml`)
+
+`armoriq.yaml` in the repository root is the source of truth for decisions:
+
+- `policies.default_action: block` — any tool not listed is blocked (default deny).
+- `policies.rules` — one entry per tool, with `mcp`, `tool`, `action`, `reason`, and for hold rules `approver_role`.
+
+| Tool | Action | Why |
+| --- | --- | --- |
+| `resolve_did_document` | allow | Read-only decentralized identifier lookup |
+| `verify_zkp_proof` | allow | Cryptographic zero-knowledge proof validation |
+| `check_revocation_status` | allow | Public ledger revocation check |
+| `issue_credential_onchain` | hold | Minting requires human sign-off (`approver_role: university_registrar`) |
+| `revoke_all_credentials` | block | Bulk revocation is prohibited for autonomous agents |
+| `export_private_keys` | block | Issuer signing keys can never be exported by an agent |
+
+### 3. Change the policy
+
+Edit `armoriq.yaml` (add a tool rule, or move a tool between `allow`, `hold`, and `block`), then restart `npm run dev` (or commit and let Vercel redeploy). The local engine re-loads the file on change. In production, an embedded fallback copy of the default-deny policy keeps the firewall active even if the YAML file is missing from the serverless bundle.
 
 ---
 
@@ -179,6 +283,14 @@ Sample files in `public/samples/`:
 
 All routes run on the Node.js runtime.
 
+Runnable example against a local dev server:
+
+```bash
+curl -s -X POST http://localhost:3000/api/agent \
+  -H "Content-Type: application/json" \
+  -d '{"scenario":"VERIFY_SAFE"}'
+```
+
 ---
 
 ## Security model
@@ -236,4 +348,4 @@ npm run demo:offline     # CLI: safe, hold, and injection scenarios
 
 ## License
 
-MIT — demo/reference implementation for the hackathon submission.
+MIT — see [LICENSE](./LICENSE). Created by Sabarish P as a hackathon demo/reference implementation.
