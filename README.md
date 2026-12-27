@@ -348,4 +348,4 @@ npm run demo:offline     # CLI: safe, hold, and injection scenarios
 
 ## License
 
-MIT — see [LICENSE](./LICENSE). Created by Sabarish P as a hackathon demo/reference implementation.
+MIT — see [LICENSE](./LICENSE). Built by Sabarish P as an ArmorIQ Ambassador project and proposed Cookbook recipe reference implementation.
