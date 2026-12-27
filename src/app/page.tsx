@@ -71,6 +71,12 @@ export default function CertiChainArmorIQPage() {
   const algorandLive = capabilities?.algorand.configured ?? false;
   const llmLive = capabilities?.llm.mode === "LIVE_LLM";
   const dbLive = capabilities?.database.mode === "NEON_POSTGRES";
+  const runtimePending = !health;
+  const pendingBadge = healthError ? "UNAVAILABLE" : "CHECKING";
+  const pendingLabel = healthError ? "UNAVAILABLE" : "CHECKING…";
+  const runtimeHint = healthError
+    ? "runtime status unavailable"
+    : "checking runtime…";
 
   return (
     <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#eef2ff_0%,_#f8fafc_45%,_#f8fafc_100%)]">
@@ -91,10 +97,18 @@ export default function CertiChainArmorIQPage() {
           </div>
 
           <div className="ml-auto flex flex-wrap items-center gap-1.5">
-            <Badge value={capabilities?.llm.mode ?? "DETERMINISTIC"} />
-            <Badge value={capabilities?.algorand.mode ?? "SIMULATED"} />
-            <Badge value={capabilities?.database.mode ?? "FILE_STORE"} />
-            <Badge value={capabilities?.armoriq.mode ?? "OFFLINE_YAML_STANDIN"} />
+            <Badge value={capabilities?.llm.mode ?? pendingBadge}>
+              {capabilities ? undefined : pendingLabel}
+            </Badge>
+            <Badge value={capabilities?.algorand.mode ?? pendingBadge}>
+              {capabilities ? undefined : pendingLabel}
+            </Badge>
+            <Badge value={capabilities?.database.mode ?? pendingBadge}>
+              {capabilities ? undefined : pendingLabel}
+            </Badge>
+            <Badge value={capabilities?.armoriq.mode ?? pendingBadge}>
+              {capabilities ? undefined : pendingLabel}
+            </Badge>
             <button
               type="button"
               onClick={refreshAll}
@@ -141,26 +155,30 @@ export default function CertiChainArmorIQPage() {
           {[
             {
               label: "Pending holds",
-              value: pending,
-              hint: "awaiting registrar",
+              value: health ? pending : "—",
+              hint: runtimePending ? runtimeHint : "awaiting registrar",
               tone: pending > 0 ? "amber" : "slate",
             },
             {
               label: "Minted on-chain",
-              value: minted,
-              hint: algorandLive ? "real TestNet ASA" : "simulated receipts",
+              value: health ? minted : "—",
+              hint: runtimePending
+                ? runtimeHint
+                : algorandLive
+                ? "real TestNet ASA"
+                : "simulated receipts",
               tone: "emerald",
             },
             {
               label: "Rejected intents",
-              value: rejected,
-              hint: "no transaction",
+              value: health ? rejected : "—",
+              hint: runtimePending ? runtimeHint : "no transaction",
               tone: "slate",
             },
             {
               label: "Total intents",
-              value: totalHolds,
-              hint: "persisted, audited",
+              value: health ? totalHolds : "—",
+              hint: runtimePending ? runtimeHint : "persisted, audited",
               tone: "indigo",
             },
           ].map((card) => (
@@ -222,14 +240,14 @@ export default function CertiChainArmorIQPage() {
             audit store
           </p>
           <p className="inline-flex items-center gap-1.5">
-            <span className={`h-1.5 w-1.5 rounded-full ${llmLive ? "bg-violet-500" : "bg-slate-300"}`} />
-            planner {llmLive ? "live" : "deterministic"}
-            <span className={`h-1.5 w-1.5 rounded-full ${dbLive ? "bg-sky-500" : "bg-slate-300"}`} />
-            store {dbLive ? "postgres" : "file"}
+            <span className={`h-1.5 w-1.5 rounded-full ${!health ? "bg-slate-300" : llmLive ? "bg-violet-500" : "bg-slate-300"}`} />
+            planner {!health ? "checking…" : llmLive ? "live" : "deterministic"}
+            <span className={`h-1.5 w-1.5 rounded-full ${!health ? "bg-slate-300" : dbLive ? "bg-sky-500" : "bg-slate-300"}`} />
+            store {!health ? "checking…" : dbLive ? "postgres" : "file"}
             <span
-              className={`h-1.5 w-1.5 rounded-full ${algorandLive ? "bg-emerald-500" : "bg-amber-400"}`}
+              className={`h-1.5 w-1.5 rounded-full ${!health ? "bg-slate-300" : algorandLive ? "bg-emerald-500" : "bg-amber-400"}`}
             />
-            chain {algorandLive ? "live" : "simulated"}
+            chain {!health ? "checking…" : algorandLive ? "live" : "simulated"}
           </p>
         </footer>
       </div>

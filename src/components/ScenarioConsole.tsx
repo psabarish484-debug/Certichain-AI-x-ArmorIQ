@@ -360,13 +360,13 @@ export function ScenarioConsole({
 
         <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">
           <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500">
-            <Badge value={capabilities?.llm.mode ?? "DETERMINISTIC"} />
+            <Badge value={capabilities?.llm.mode ?? "CHECKING"} />
           </div>
           <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500">
-            <Badge value={capabilities?.algorand.mode ?? "SIMULATED"} />
+            <Badge value={capabilities?.algorand.mode ?? "CHECKING"} />
           </div>
           <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500">
-            <Badge value={capabilities?.database.mode ?? "FILE_STORE"} />
+            <Badge value={capabilities?.database.mode ?? "CHECKING"} />
           </div>
         </div>
         {capabilities?.algorand.mode === "SIMULATED" && (

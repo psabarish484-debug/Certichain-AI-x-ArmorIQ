@@ -126,9 +126,11 @@ export function SetupGuide({
             <CapabilityRow
               icon={Server}
               label="Algorand minting"
-              value={capabilities?.algorand.mode ?? "SIMULATED"}
+              value={capabilities?.algorand.mode ?? "CHECKING"}
               detail={
-                capabilities?.algorand.configured
+                !capabilities
+                  ? "Checking runtime capabilities..."
+                  : capabilities.algorand.configured
                   ? `App ${capabilities.algorand.appId} on ${capabilities.algorand.network}. Approvals submit a real 1-of-1 ASA via the TealScript registry.`
                   : "No mnemonic/app ID. Approvals produce a clearly labelled deterministic receipt. Run npm run contract:deploy to go live."
               }
@@ -136,9 +138,11 @@ export function SetupGuide({
             <CapabilityRow
               icon={KeyRound}
               label="LLM planner"
-              value={capabilities?.llm.mode ?? "DETERMINISTIC"}
+              value={capabilities?.llm.mode ?? "CHECKING"}
               detail={
-                capabilities?.llm.mode === "LIVE_LLM"
+                !capabilities
+                  ? "Checking runtime capabilities..."
+                  : capabilities.llm.mode === "LIVE_LLM"
                   ? `${capabilities.llm.provider}/${capabilities.llm.model ?? "model"} plans tool calls from your prompt.`
                   : "No API key. A deterministic planner exercises the exact same firewall path offline."
               }
@@ -148,9 +152,11 @@ export function SetupGuide({
             <CapabilityRow
               icon={Database}
               label="Registrar queue"
-              value={capabilities?.database.mode ?? "FILE_STORE"}
+              value={capabilities?.database.mode ?? "CHECKING"}
               detail={
-                capabilities?.database.mode === "NEON_POSTGRES"
+                !capabilities
+                  ? "Checking runtime capabilities..."
+                  : capabilities.database.mode === "NEON_POSTGRES"
                   ? "HOLD requests and audit events persist in Neon PostgreSQL via Prisma."
                   : "Holds persist in data/holds.json. Set DATABASE_URL + run db:migrate for Neon."
               }
@@ -158,11 +164,13 @@ export function SetupGuide({
             <CapabilityRow
               icon={ShieldCheck}
               label="Audit signing"
-              value={capabilities?.audit.signing ?? "HMAC_SHA256"}
+              value={capabilities?.audit.signing ?? "CHECKING"}
               detail={
-                capabilities?.audit.signing === "ALGORAND_ED25519"
+                !capabilities
+                  ? "Checking runtime capabilities..."
+                  : capabilities.audit.signing === "ALGORAND_ED25519"
                   ? "Every audit hash is signed with the registrar Algorand Ed25519 key."
-                  : capabilities?.audit.secretIsDefault
+                  : capabilities.audit.secretIsDefault
                   ? "Using the development HMAC secret. Set AUDIT_SECRET before sharing the deployment."
                   : "Every audit hash is signed with your AUDIT_SECRET (HMAC-SHA256)."
               }

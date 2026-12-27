@@ -172,8 +172,8 @@ export function HoldQueue({
   const rejected = stats.REJECTED ?? 0;
   const total = stats.TOTAL ?? 0;
 
-  const storeMode = data?.store?.mode ?? capabilities?.database.mode ?? "FILE_STORE";
-  const algorandLive = capabilities?.algorand.configured ?? false;
+  const storeMode = data?.store?.mode ?? capabilities?.database.mode ?? "CHECKING";
+  const algorandLive = capabilities?.algorand.configured;
 
   const visibleHolds = useMemo(() => data?.holds ?? [], [data]);
 
@@ -252,7 +252,7 @@ export function HoldQueue({
               </button>
             ))}
           </div>
-          {!algorandLive && (
+          {capabilities && !algorandLive && (
             <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-medium text-amber-800">
               <AlertTriangle className="h-3 w-3" /> approvals use SIMULATED mode
             </span>
@@ -261,6 +261,8 @@ export function HoldQueue({
             <Database className="h-3 w-3" />
             {storeMode === "NEON_POSTGRES"
               ? "Neon PostgreSQL via Prisma"
+              : storeMode === "CHECKING"
+              ? "Checking runtime capabilities..."
               : "local JSON store (set DATABASE_URL for Neon)"}
           </span>
         </div>
@@ -504,6 +506,8 @@ export function HoldQueue({
                           )}
                           {hold.status === "APPROVED"
                             ? "Retry TestNet mint"
+                            : algorandLive === undefined
+                            ? "Approve & mint"
                             : algorandLive
                             ? "Approve & mint real ASA"
                             : "Approve & simulate mint"}

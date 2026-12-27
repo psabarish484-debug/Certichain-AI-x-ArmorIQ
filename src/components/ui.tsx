@@ -22,6 +22,8 @@ const STYLES: Record<string, string> = {
   FILE_STORE: "bg-slate-100 text-slate-600 border-slate-200",
   LIVE_ARMORIQ_IAP: "bg-indigo-50 text-indigo-700 border-indigo-200",
   OFFLINE_YAML_STANDIN: "bg-slate-100 text-slate-600 border-slate-200",
+  CHECKING: "bg-slate-100 text-slate-500 border-slate-200 animate-pulse",
+  UNAVAILABLE: "bg-rose-50 text-rose-700 border-rose-200",
   ALGORAND_ED25519: "bg-emerald-50 text-emerald-700 border-emerald-200",
   HMAC_SHA256: "bg-slate-100 text-slate-600 border-slate-200",
   critical: "bg-rose-100 text-rose-800 border-rose-200",
